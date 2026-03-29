@@ -25,6 +25,7 @@ Item {
     clip:   true
 
     property bool useSmallFont: true
+    property bool thermalIsMain: _videoStreamSettings.cameraId.rawValue === 1
 
     property double _ar:                QGroundControl.videoManager.aspectRatio
     property bool   _showGrid:          QGroundControl.settingsManager.videoSettings.gridLines.rawValue > 0
@@ -72,16 +73,21 @@ Item {
                 anchors.centerIn:   parent
             }
         }
-    Item {
+    Rectangle {
         id:                 thermalItem
-        width:              ScreenTools.defaultFontPixelWidth * 28
-        height:             width / QGroundControl.videoManager.thermalAspectRatio
-        anchors.top:        parent.top
-        anchors.left:       parent.left
-        anchors.topMargin:  mainWindow.header ? mainWindow.header.height + (ScreenTools.defaultFontPixelHeight * 0.5) : ScreenTools.defaultFontPixelHeight
-        anchors.leftMargin: ScreenTools.defaultFontPixelWidth * 12
-        visible:            QGroundControl.videoManager.hasThermal
-        z:                  1000
+        anchors {
+            top: parent.top
+            left: parent.left
+
+            right: thermalIsMain ? parent.right : undefined
+            bottom: thermalIsMain ? parent.bottom : undefined
+        }
+
+        width:  thermalIsMain ? undefined : parent.width * 0.3
+        height: thermalIsMain ? undefined : parent.height * 0.3
+        visible:            QGroundControl.videoManager.hasThermal && thermalIsMain
+        color: "black"
+        z: thermalIsMain ? 2 : 1
 
         Image {
             id:             thermalNoVideo
@@ -109,12 +115,6 @@ Item {
             }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            color: "black"
-            visible: QGroundControl.videoManager.thermalDecoding
-        }
-
         QGCVideoBackground {
             id:             thermalVideo
             objectName:     "thermalVideo"
@@ -123,20 +123,29 @@ Item {
             opacity:        1.0
         }
 
-        MouseArea {
-            anchors.fill: parent
-            z: 2000
-            onClicked: {
-                console.log("thermal tapped")
-                var tmp = _videoStreamSettings.siyiUrl1.rawValue
-                _videoStreamSettings.siyiUrl1.rawValue = _videoStreamSettings.siyiUrl2.rawValue
-                _videoStreamSettings.siyiUrl2.rawValue = tmp
-            }
-        }
+        // MouseArea {
+        //     anchors.fill: parent
+        //     z: 2000
+        //     onClicked: {
+        //         var tmp = _videoStreamSettings.siyiUrl1.rawValue
+        //         _videoStreamSettings.siyiUrl1.rawValue = _videoStreamSettings.siyiUrl2.rawValue
+        //         _videoStreamSettings.siyiUrl2.rawValue = tmp
+        //     }
+        // }
     }
     Rectangle {
         id:             videoBackground
-        anchors.fill:   parent
+        z: thermalIsMain ? 1 : 2
+        anchors {
+            top: parent.top
+            left: parent.left
+
+            right: thermalIsMain ? undefined : parent.right
+            bottom: thermalIsMain ? undefined : parent.bottom
+        }
+
+        width:  thermalIsMain ? parent.width * 0.3 : undefined
+        height: thermalIsMain ? parent.height * 0.3 : undefined
         color:          "black"
         visible:        QGroundControl.videoManager.decoding
         function getWidth() {
@@ -287,7 +296,7 @@ Item {
         //-- Zoom
         PinchArea {
             id:             pinchZoom
-            enabled:        _hasZoom
+            enabled:        false
             anchors.fill:   parent
             onPinchStarted: pinchZoom.zoom = 0
             onPinchUpdated: {

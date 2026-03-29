@@ -51,6 +51,9 @@ Rectangle {
     property bool   _videoStreamIsShootingInCurrentMode:        _videoStreamInPhotoMode ? !_simplePhotoCaptureIsIdle : _videoStreamRecording
     property bool   _videoStreamInPhotoMode:                    false
     property string _currentHdmiLabel:                          _videoStreamSettings && _videoStreamSettings.cameraId.rawValue === 0 ? qsTr("HDMI1") : qsTr("HDMI2")
+    property bool   _siyiVideoSourceSelected: _videoStreamSettings
+                                              && _videoStreamSettings.videoSource
+                                              && _videoStreamSettings.videoSource.rawValue === _videoStreamSettings.siyiVideoSource
 
     // The following properties relate to a mavlink protocol camera
     property var    _mavlinkCameraManager:                      _activeVehicle ? _activeVehicle.cameraManager : null
@@ -153,6 +156,15 @@ Rectangle {
         _videoStreamSettings.cameraId.rawValue = nextCameraId
     }
 
+    function toggleSiyiViewSwap() {
+        if (!_videoStreamSettings) {
+            return
+        }
+
+        var nextCameraId = _videoStreamSettings.cameraId.rawValue === 0 ? 1 : 0
+        _videoStreamSettings.cameraId.rawValue = nextCameraId
+    }
+
     Timer {
         id:             simplePhotoCaptureTimer
         interval:       500
@@ -187,11 +199,26 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top:            parent.top
         anchors.topMargin:      _margins
-        visible:                QGroundControl.corePlugin.isHerelink && _videoStreamAvailable
-        text:                   _currentHdmiLabel
-        enabled:                !QGroundControl.videoManager.videoStreamControl.settingInProgress
-        onClicked:              toggleHerelinkHdmiSource()
+        // visible:                QGroundControl.corePlugin.isHerelink && _videoStreamAvailable
+        visible:                _videoStreamAvailable && _siyiVideoSourceSelected
+        // text:                   _currentHdmiLabel
+        text:                   _videoStreamSettings.cameraId.rawValue === 0 ? qsTr("CAM1") : qsTr("CAM2")
+        // enabled:                !QGroundControl.videoManager.videoStreamControl.settingInProgress
+        enabled:                true
+        // onClicked:              toggleHerelinkHdmiSource()
+        onClicked:              toggleSiyiViewSwap()
     }
+
+    // QGCButton {
+    //     id:                     swapViewButton
+    //     anchors.margins:        _margins
+    //     anchors.horizontalCenter: parent.horizontalCenter
+    //     anchors.top:            hdmiToggleButton.visible ? hdmiToggleButton.bottom : parent.top
+    //     anchors.topMargin:      _margins
+    //     visible:                _videoStreamAvailable && _siyiVideoSourceSelected
+    //     text:                   _videoStreamSettings.cameraId.rawValue === 0 ? qsTr("CAM2") : qsTr("CAM1")
+    //     onClicked:              toggleSiyiViewSwap()
+    // }
 
     ColumnLayout {
         id:                         mainLayout
