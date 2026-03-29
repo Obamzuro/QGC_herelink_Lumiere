@@ -45,7 +45,7 @@ QGC_LOGGING_CATEGORY(VideoManagerLog, "VideoManagerLog")
 #if defined(QGC_GST_STREAMING)
 static const char* kFileExtension[VideoReceiver::FILE_FORMAT_MAX - VideoReceiver::FILE_FORMAT_MIN] = {
     "mp4",
-    "mov"
+    "mov",
     "mkv"
 };
 #endif
@@ -104,6 +104,8 @@ VideoManager::setToolbox(QGCToolbox *toolbox)
    connect(_videoSettings->tcpUrl(),        &Fact::rawValueChanged, this, &VideoManager::_tcpUrlChanged);
    connect(_videoSettings->aspectRatio(),   &Fact::rawValueChanged, this, &VideoManager::_aspectRatioChanged);
    connect(_videoSettings->lowLatencyMode(),&Fact::rawValueChanged, this, &VideoManager::_lowLatencyModeChanged);
+   connect(_videoSettings->siyiUrl1(),&Fact::rawValueChanged, this, &VideoManager::_siyiUrl1Changed);
+   connect(_videoSettings->siyiUrl2(),&Fact::rawValueChanged, this, &VideoManager::_siyiUrl2Changed);
    MultiVehicleManager *pVehicleMgr = qgcApp()->toolbox()->multiVehicleManager();
    connect(pVehicleMgr, &MultiVehicleManager::activeVehicleChanged, this, &VideoManager::_setActiveVehicle);
 
@@ -183,6 +185,12 @@ VideoManager::setToolbox(QGCToolbox *toolbox)
         qCDebug(VideoManagerLog) << "Video 0 resized. New resolution: " << size.width() << "x" << size.height();
         _videoSize = ((quint32)size.width() << 16) | (quint32)size.height();
         emit videoSizeChanged();
+    });
+
+    connect(_videoReceiver[1], &VideoReceiver::decodingChanged, this, [this](bool active){
+        qCDebug(VideoManagerLog) << "Video 1 decoding changed, active: " << (active ? "yes" : "no");
+        _thermalDecoding = active;
+        emit thermalDecodingChanged();
     });
 
     //connect(_videoReceiver, &VideoReceiver::onTakeScreenshotComplete, this, [this](VideoReceiver::STATUS status){
@@ -440,6 +448,10 @@ double VideoManager::thermalHfov()
 bool
 VideoManager::hasThermal()
 {
+    if (_videoSettings &&
+        _videoSettings->videoSource()->rawValue().toString() == VideoSettings::videoSourceSiyi) {
+        return !_videoSettings->siyiUrl2()->rawValue().toString().isEmpty();
+    }
     if(_activeVehicle && _activeVehicle->cameraManager()) {
         QGCVideoStreamInfo* pInfo = _activeVehicle->cameraManager()->thermalStreamInstance();
         if(pInfo) {
@@ -507,12 +519,15 @@ VideoManager::_videoSourceChanged()
 {
     _updateUVC();
     _updateSettings(0);
+    _updateSettings(1);
     emit hasVideoChanged();
     emit isGStreamerChanged();
     emit isUvcChanged();
     emit isAutoStreamChanged();
+    emit thermalDecodingChanged();
+
     if (hasVideo()) {
-        _restartVideo(0);
+        _restartAllVideos();
     } else {
         stopVideo();
     }
@@ -530,6 +545,20 @@ void
 VideoManager::_rtspUrlChanged()
 {
     _restartVideo(0);
+}
+
+//-----------------------------------------------------------------------------
+void
+VideoManager::_siyiUrl1Changed()
+{
+    emit hasVideoChanged();
+    _restartVideo(0);
+}
+void
+VideoManager::_siyiUrl2Changed()
+{
+    emit hasVideoChanged();
+    _restartVideo(1);
 }
 
 //-----------------------------------------------------------------------------
@@ -573,6 +602,7 @@ VideoManager::isGStreamer()
             videoSource == VideoSettings::videoSourceYuneecMantisG ||
             videoSource == VideoSettings::videoSourceHerelinkAirUnit ||
             videoSource == VideoSettings::videoSourceHerelinkHotspot ||
+            videoSource == VideoSettings::videoSourceSiyi ||
             autoStreamConfigured();
 #else
     return false;
@@ -733,7 +763,18 @@ VideoManager::_updateSettings(unsigned id)
         }
     }
     QString source = _videoSettings->videoSource()->rawValue().toString();
-    if (source == VideoSettings::videoSourceUDPH264)
+    if (source == VideoSettings::videoSourceSiyi) {
+        if (id == 0) {
+            const QString uri = _videoSettings->siyiUrl1()->rawValue().toString();
+            qDebug() << "SIYI primary uri =" << uri;
+            settingsChanged |= _updateVideoUri(0, _videoSettings->siyiUrl1()->rawValue().toString());
+        } else if (id == 1) {
+            const QString uri = _videoSettings->siyiUrl2()->rawValue().toString();
+            qDebug() << "SIYI secondary uri =" << uri;
+            settingsChanged |= _updateVideoUri(1, _videoSettings->siyiUrl2()->rawValue().toString());
+        }
+    }
+    else if (source == VideoSettings::videoSourceUDPH264)
         settingsChanged |= _updateVideoUri(0, QStringLiteral("udp://0.0.0.0:%1").arg(_videoSettings->udpPort()->rawValue().toInt()));
     else if (source == VideoSettings::videoSourceUDPH265)
         settingsChanged |= _updateVideoUri(0, QStringLiteral("udp265://0.0.0.0:%1").arg(_videoSettings->udpPort()->rawValue().toInt()));

@@ -31,9 +31,9 @@ public:
 
     typedef enum {
         FILE_FORMAT_MIN = 0,
-        FILE_FORMAT_MKV = FILE_FORMAT_MIN,
+        FILE_FORMAT_MP4 = FILE_FORMAT_MIN,
         FILE_FORMAT_MOV,
-        FILE_FORMAT_MP4,
+        FILE_FORMAT_MKV,
         FILE_FORMAT_MAX
     } FILE_FORMAT;
 

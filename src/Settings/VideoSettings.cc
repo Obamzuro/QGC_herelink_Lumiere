@@ -31,6 +31,7 @@ const char* VideoSettings::videoSourceParrotDiscovery   = QT_TRANSLATE_NOOP("Vid
 const char* VideoSettings::videoSourceYuneecMantisG     = QT_TRANSLATE_NOOP("VideoSettings", "Yuneec Mantis G");
 const char* VideoSettings::videoSourceHerelinkAirUnit   = QT_TRANSLATE_NOOP("VideoSettings", "Herelink AirUnit");
 const char* VideoSettings::videoSourceHerelinkHotspot   = QT_TRANSLATE_NOOP("VideoSettings", "Herelink Hotspot");
+const char* VideoSettings::videoSourceSiyi  = QT_TRANSLATE_NOOP("VideoSettings", "Siyi AirUnit");
 
 DECLARE_SETTINGGROUP(Video, "Video")
 {
@@ -55,6 +56,10 @@ DECLARE_SETTINGGROUP(Video, "Video")
     videoSourceList.append(videoSourceHerelinkAirUnit);
 #else
     videoSourceList.append(videoSourceHerelinkHotspot);
+#endif
+
+#ifdef QGC_SIYI_VIDEO
+    videoSourceList.append(videoSourceSiyi);
 #endif
 
 #ifndef QGC_DISABLE_UVC
@@ -102,7 +107,6 @@ DECLARE_SETTINGGROUP(Video, "Video")
     for(const auto& value : removeForceVideoDecodeList) {
         _nameToMetaDataMap[forceVideoDecoderName]->removeEnumInfo(value);
     }
-
     // Set default value for videoSource
     _setDefaults();
 }
@@ -134,6 +138,7 @@ DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, videoSource)
 {
     if (!_videoSourceFact) {
         _videoSourceFact = _createSettingsFact(videoSourceName);
+
         //-- Check for sources no longer available
         if(!_videoSourceFact->enumValues().contains(_videoSourceFact->rawValue().toString())) {
             if (_noVideo) {
@@ -181,6 +186,24 @@ DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, rtspUrl)
         connect(_rtspUrlFact, &Fact::valueChanged, this, &VideoSettings::_configChanged);
     }
     return _rtspUrlFact;
+}
+
+DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, siyiUrl1)
+{
+    if (!_siyiUrl1Fact) {
+        _siyiUrl1Fact = _createSettingsFact(siyiUrl1Name);
+        connect(_siyiUrl1Fact, &Fact::valueChanged, this, &VideoSettings::_configChanged);
+    }
+    return _siyiUrl1Fact;
+}
+
+DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, siyiUrl2)
+{
+    if (!_siyiUrl2Fact) {
+        _siyiUrl2Fact = _createSettingsFact(siyiUrl2Name);
+        connect(_siyiUrl2Fact, &Fact::valueChanged, this, &VideoSettings::_configChanged);
+    }
+    return _siyiUrl2Fact;
 }
 
 DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, tcpUrl)
@@ -236,6 +259,12 @@ bool VideoSettings::streamConfigured(void)
     if(vSource == videoSourceHerelinkHotspot) {
         qCDebug(VideoManagerLog) << "Stream configured for Herelink Hotspot";
         return true;
+    }
+    //-- If Herelink Hotspot, good to go
+    if(vSource == videoSourceSiyi) {
+        qCDebug(VideoManagerLog) << "Stream configured for Siyi";
+        return !siyiUrl1()->rawValue().toString().isEmpty()
+               || !siyiUrl2()->rawValue().toString().isEmpty();
     }
     return false;
 }

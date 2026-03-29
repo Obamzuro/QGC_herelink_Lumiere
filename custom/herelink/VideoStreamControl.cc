@@ -127,17 +127,17 @@ void VideoStreamControl::_handleHeartbeatInfo(LinkInterface* link, mavlink_messa
 
 void VideoStreamControl::_setCameraId()
 {
-    if(_cameraCount > 1) {
+    // if(_cameraCount > 1) {
         _cameraIdSetting = _videoSettings->cameraId()->rawValue().toUInt();
         _startVideoStreaming();
-    }
+    // }
 }
 
 void VideoStreamControl::_setCameraIdLockUi(bool lockUi)
 {
-    if (_linkInterface == NULL) {
-        return;
-    }
+    // if (_linkInterface == NULL) {
+    //     return;
+    // }
     _cameraIdSetting = _videoSettings->cameraId()->rawValue().toUInt();
 
     _setCameraId();
@@ -148,21 +148,21 @@ void VideoStreamControl::_setCameraIdLockUi(bool lockUi)
 }
 
 void VideoStreamControl::_startVideoStreaming() {
-    if (_linkInterface == NULL) {
-        return;
-    }
+    // if (_linkInterface == NULL) {
+    //     return;
+    // }
     qCDebug(VideoStreamControlLog) << "Start Video Stream" << _systemId;
     qDebug() << "[SWITCH] _startVideoStreaming start"
              << "cameraId =" << _cameraIdSetting
              << "systemId =" << _systemId;
-    mavlink_message_t msg;
-    mavlink_msg_command_long_pack(_mavlinkProtocol->getSystemId(), _mavlinkProtocol->getComponentId(), &msg,
-                                      _systemId, MAV_COMP_ID_CAMERA,
-                                      MAV_CMD_VIDEO_START_STREAMING, 0, _cameraIdSetting, 0, 0, 0, 0, 0, 0);
-    uint8_t buffer[MAVLINK_MAX_PACKET_LEN];
-    int len = mavlink_msg_to_send_buffer(buffer, &msg);
+    // mavlink_message_t msg;
+    // mavlink_msg_command_long_pack(_mavlinkProtocol->getSystemId(), _mavlinkProtocol->getComponentId(), &msg,
+    //                                   _systemId, MAV_COMP_ID_CAMERA,
+    //                                   MAV_CMD_VIDEO_START_STREAMING, 0, _cameraIdSetting, 0, 0, 0, 0, 0, 0);
+    // uint8_t buffer[MAVLINK_MAX_PACKET_LEN];
+    // int len = mavlink_msg_to_send_buffer(buffer, &msg);
 
-    _linkInterface->writeBytesThreadSafe((const char*)buffer, len);
+    // _linkInterface->writeBytesThreadSafe((const char*)buffer, len);
 
     emit videoNeedsReset();
     qDebug() << "_startVideoStreaming end, cameraId =" << _cameraIdSetting;

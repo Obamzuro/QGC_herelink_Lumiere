@@ -59,6 +59,7 @@ public:
     Q_PROPERTY(QSize            videoSize               READ    videoSize                                   NOTIFY videoSizeChanged)
     // Specific to Herelink only, to manage HDMI switching    
     Q_PROPERTY(VideoStreamControl* videoStreamControl   READ    videoStreamControl                          CONSTANT)
+    Q_PROPERTY(bool thermalDecoding READ thermalDecoding NOTIFY thermalDecodingChanged)
 
     virtual bool        hasVideo            ();
     virtual bool        isGStreamer         ();
@@ -90,6 +91,8 @@ public:
         const quint32 size = _videoSize;
         return QSize((size >> 16) & 0xFFFF, size & 0xFFFF);
     }
+
+    bool thermalDecoding() const { return _thermalDecoding; }
 
     VideoStreamControl* videoStreamControl () { return _videoStreamControl; }
 
@@ -134,11 +137,14 @@ signals:
     void recordingChanged           ();
     void recordingStarted           ();
     void videoSizeChanged           ();
+    void thermalDecodingChanged     ();
 
 protected slots:
     void _videoSourceChanged        ();
     void _udpPortChanged            ();
     void _rtspUrlChanged            ();
+    void _siyiUrl1Changed            ();
+    void _siyiUrl2Changed            ();
     void _tcpUrlChanged             ();
     void _lowLatencyModeChanged     ();
     void _updateUVC                 ();
@@ -183,6 +189,9 @@ protected:
     Vehicle*                _activeVehicle          = nullptr;
 
     VideoStreamControl*     _videoStreamControl     = nullptr;
+
+private:
+    bool _thermalDecoding = false;
 };
 
 #endif

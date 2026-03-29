@@ -55,6 +55,7 @@ Rectangle {
     property bool   _isRTSP:                    _isGst && _videoSource === _videoSettings.rtspVideoSource
     property bool   _isTCP:                     _isGst && _videoSource === _videoSettings.tcpVideoSource
     property bool   _isMPEGTS:                  _isGst && _videoSource === _videoSettings.mpegtsVideoSource
+    property bool   _isSiyi:                    _isGst && _videoSource === _videoSettings.siyiVideoSource
     property bool   _videoAutoStreamConfig:     QGroundControl.videoManager.autoStreamConfigured
     property bool   _showSaveVideoSettings:     _isGst || _videoAutoStreamConfig
     property bool   _disableAllDataPersistence: QGroundControl.settingsManager.appSettings.disableAllPersistence.rawValue
@@ -340,6 +341,33 @@ Rectangle {
                                     fact:                   _videoSettings.rtspUrl
                                     visible:                rtspUrlLabel.visible
                                 }
+
+                                QGCLabel {
+                                    id:         siyiUrl1Label
+                                    text:       qsTr("Cam 1 RTSP URL")
+                                    visible:    !_videoAutoStreamConfig && _isSiyi && _videoSettings.siyiUrl1.visible
+                                }
+                                FactTextField {
+                                    Layout.preferredWidth:  _comboFieldWidth
+                                    fact:                   _videoSettings.siyiUrl1
+                                    visible:                siyiUrl1Label.visible
+                                }
+
+                                QGCLabel {
+                                    id:         siyiUrl2Label
+                                    text:       qsTr("Cam 2 RTSP URL")
+                                    visible:    !_videoAutoStreamConfig && _isSiyi && _videoSettings.siyiUrl2.visible
+                                }
+                                FactTextField {
+                                    Layout.preferredWidth:  _comboFieldWidth
+                                    fact:                   _videoSettings.siyiUrl2
+                                    visible:                siyiUrl2Label.visible
+                                }
+
+                                // QGCLabel {
+                                //     text: "_videoSource=" + _videoSource + " siyi=" + _videoSettings.siyiVideoSource + " isGst=" + _isGst
+                                //     visible: true
+                                // }
 
                                 QGCLabel {
                                     id:         tcpUrlLabel

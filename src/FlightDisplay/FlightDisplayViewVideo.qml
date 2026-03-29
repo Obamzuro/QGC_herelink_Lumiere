@@ -72,7 +72,68 @@ Item {
                 anchors.centerIn:   parent
             }
         }
+    Item {
+        id:                 thermalItem
+        width:              ScreenTools.defaultFontPixelWidth * 28
+        height:             width / QGroundControl.videoManager.thermalAspectRatio
+        anchors.top:        parent.top
+        anchors.left:       parent.left
+        anchors.topMargin:  mainWindow.header ? mainWindow.header.height + (ScreenTools.defaultFontPixelHeight * 0.5) : ScreenTools.defaultFontPixelHeight
+        anchors.leftMargin: ScreenTools.defaultFontPixelWidth * 12
+        visible:            QGroundControl.videoManager.hasThermal
+        z:                  1000
 
+        Image {
+            id:             thermalNoVideo
+            anchors.fill:   parent
+            source:         "/res/NoVideoBackground.jpg"
+            fillMode:       Image.PreserveAspectCrop
+            visible:        !QGroundControl.videoManager.thermalDecoding
+
+            Rectangle {
+                anchors.centerIn:   parent
+                width:              thermalNoVideoLabel.contentWidth + ScreenTools.defaultFontPixelHeight
+                height:             thermalNoVideoLabel.contentHeight + ScreenTools.defaultFontPixelHeight
+                radius:             ScreenTools.defaultFontPixelWidth / 2
+                color:              "black"
+                opacity:            0.5
+            }
+
+            QGCLabel {
+                id:                 thermalNoVideoLabel
+                text:               qsTr("WAITING FOR VIDEO")
+                font.family:        ScreenTools.demiboldFontFamily
+                color:              "white"
+                font.pointSize:     useSmallFont ? ScreenTools.smallFontPointSize : ScreenTools.largeFontPointSize
+                anchors.centerIn:   parent
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "black"
+            visible: QGroundControl.videoManager.thermalDecoding
+        }
+
+        QGCVideoBackground {
+            id:             thermalVideo
+            objectName:     "thermalVideo"
+            anchors.fill:   parent
+            receiver:       QGroundControl.videoManager.thermalVideoReceiver
+            opacity:        1.0
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            z: 2000
+            onClicked: {
+                console.log("thermal tapped")
+                var tmp = _videoStreamSettings.siyiUrl1.rawValue
+                _videoStreamSettings.siyiUrl1.rawValue = _videoStreamSettings.siyiUrl2.rawValue
+                _videoStreamSettings.siyiUrl2.rawValue = tmp
+            }
+        }
+    }
     Rectangle {
         id:             videoBackground
         anchors.fill:   parent
@@ -183,44 +244,46 @@ Item {
         }
 
         //-- Thermal Image
-        Item {
-            id:                 thermalItem
-            width:              height * QGroundControl.videoManager.thermalAspectRatio
-            height:             _camera ? (_camera.thermalMode === QGCCameraControl.THERMAL_FULL ? parent.height : (_camera.thermalMode === QGCCameraControl.THERMAL_PIP ? ScreenTools.defaultFontPixelHeight * 12 : parent.height * _thermalHeightFactor)) : 0
-            anchors.centerIn:   parent
-            visible:            QGroundControl.videoManager.hasThermal && _camera.thermalMode !== QGCCameraControl.THERMAL_OFF
-            function pipOrNot() {
-                if(_camera) {
-                    if(_camera.thermalMode === QGCCameraControl.THERMAL_PIP) {
-                        anchors.centerIn    = undefined
-                        anchors.top         = parent.top
-                        anchors.topMargin   = mainWindow.header.height + (ScreenTools.defaultFontPixelHeight * 0.5)
-                        anchors.left        = parent.left
-                        anchors.leftMargin  = ScreenTools.defaultFontPixelWidth * 12
-                    } else {
-                        anchors.top         = undefined
-                        anchors.topMargin   = undefined
-                        anchors.left        = undefined
-                        anchors.leftMargin  = undefined
-                        anchors.centerIn    = parent
-                    }
-                }
-            }
-            Connections {
-                target:                 _camera
-                onThermalModeChanged:   thermalItem.pipOrNot()
-            }
-            onVisibleChanged: {
-                thermalItem.pipOrNot()
-            }
-            QGCVideoBackground {
-                id:             thermalVideo
-                objectName:     "thermalVideo"
-                anchors.fill:   parent
-                receiver:       QGroundControl.videoManager.thermalVideoReceiver
-                opacity:        _camera ? (_camera.thermalMode === QGCCameraControl.THERMAL_BLEND ? _camera.thermalOpacity / 100 : 1.0) : 0
-            }
-        }
+
+        // Item {
+        //     id:                 thermalItem
+        //     width:              height * QGroundControl.videoManager.thermalAspectRatio
+        //     height:             _camera ? (_camera.thermalMode === QGCCameraControl.THERMAL_FULL ? parent.height : (_camera.thermalMode === QGCCameraControl.THERMAL_PIP ? ScreenTools.defaultFontPixelHeight * 12 : parent.height * _thermalHeightFactor)) : 0
+        //     anchors.centerIn:   parent
+        //     // visible:            QGroundControl.videoManager.hasThermal && _camera.thermalMode !== QGCCameraControl.THERMAL_OFF
+        //     visible: QGroundControl.videoManager.hasThermal
+        //     function pipOrNot() {
+        //         if(_camera) {
+        //             if(_camera.thermalMode === QGCCameraControl.THERMAL_PIP) {
+        //                 anchors.centerIn    = undefined
+        //                 anchors.top         = parent.top
+        //                 anchors.topMargin   = mainWindow.header.height + (ScreenTools.defaultFontPixelHeight * 0.5)
+        //                 anchors.left        = parent.left
+        //                 anchors.leftMargin  = ScreenTools.defaultFontPixelWidth * 12
+        //             } else {
+        //                 anchors.top         = undefined
+        //                 anchors.topMargin   = undefined
+        //                 anchors.left        = undefined
+        //                 anchors.leftMargin  = undefined
+        //                 anchors.centerIn    = parent
+        //             }
+        //         }
+        //     }
+        //     Connections {
+        //         target:                 _camera
+        //         onThermalModeChanged:   thermalItem.pipOrNot()
+        //     }
+        //     onVisibleChanged: {
+        //         thermalItem.pipOrNot()
+        //     }
+        //     QGCVideoBackground {
+        //         id:             thermalVideo
+        //         objectName:     "thermalVideo"
+        //         anchors.fill:   parent
+        //         receiver:       QGroundControl.videoManager.thermalVideoReceiver
+        //         opacity:        _camera ? (_camera.thermalMode === QGCCameraControl.THERMAL_BLEND ? _camera.thermalOpacity / 100 : 1.0) : 0
+        //     }
+        // }
         //-- Zoom
         PinchArea {
             id:             pinchZoom
